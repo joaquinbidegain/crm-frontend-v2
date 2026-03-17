@@ -1,3 +1,5 @@
+import type { PipelineStageResponse } from "./pipelineStage"
+
 /** Payload crear/actualizar (OpportunityDTO). Etapa por currentStageId, no por nombre. */
 export interface OpportunityRequest {
   title: string
@@ -53,6 +55,43 @@ export type OpportunityStage =
   | "NEGOTIATION"
   | "WON"
   | "LOST"
+
+/** Payload mover oportunidad a otra etapa */
+export interface OpportunityMoveStageRequest {
+  stageId: number
+}
+
+/** Payload asignar oportunidad a usuario */
+export interface OpportunityAssignRequest {
+  userId: number
+}
+
+/** Payload cerrar oportunidad (ganada o perdida) */
+export interface OpportunityCloseRequest {
+  won: boolean
+  actualCloseDate: string
+}
+
+/** Vista de pipeline agrupada por etapa */
+export interface PipelineViewDTO {
+  stages: Array<{
+    stage: PipelineStageResponse
+    opportunities: OpportunityResponse[]
+    totalAmount: number
+    count: number
+  }>
+}
+
+/** Métricas agregadas de oportunidades */
+export interface OpportunityMetricsDTO {
+  totalOpportunities: number
+  totalValue: number
+  weightedValue: number
+  conversionRate: number
+  wonCount: number
+  lostCount: number
+  openCount: number
+}
 
 /** Alias para compatibilidad */
 export type Opportunity = OpportunityResponse

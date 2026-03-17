@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom"
 import { useAuth } from "@/features/auth/hooks/useAuth"
 import { LogOut, User } from "lucide-react"
+import { GlobalSearch } from "@/components/common/GlobalSearch"
+import { NotificationBell } from "@/features/notifications/components/NotificationBell"
 
 export function Navbar() {
   const { user, logout } = useAuth()
@@ -10,11 +12,15 @@ export function Navbar() {
       <Link to="/" className="text-lg font-semibold text-foreground">
         CRM
       </Link>
-      <nav className="flex items-center gap-4">
+      <div className="mx-4 flex-1 max-w-sm">
+        <GlobalSearch />
+      </div>
+      <nav className="flex items-center gap-2">
         <span className="flex items-center gap-2 text-sm text-muted-foreground">
           <User className="h-4 w-4" />
           {user?.fullName ?? user?.email}
         </span>
+        <NotificationBell />
         <button
           type="button"
           onClick={logout}

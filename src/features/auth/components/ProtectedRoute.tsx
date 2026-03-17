@@ -7,7 +7,11 @@ interface ProtectedRouteProps {
 }
 
 export default function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, initializing } = useAuth()
+
+  if (initializing) {
+    return null
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />

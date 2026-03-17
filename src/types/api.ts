@@ -9,6 +9,9 @@ export interface PaginatedResponse<T> {
   last: boolean
 }
 
+// Alias para compatibilidad con especificación PageResponse
+export type PageResponse<T> = PaginatedResponse<T>
+
 export interface ApiResponse<T> {
   data: T
   message?: string

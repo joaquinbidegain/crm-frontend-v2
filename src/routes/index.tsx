@@ -6,6 +6,7 @@ import { CompanyDetail } from "@/pages/CompanyDetail"
 import { Contacts } from "@/pages/Contacts"
 import { ContactDetail } from "@/pages/ContactDetail"
 import { Opportunities } from "@/pages/Opportunities"
+import { OpportunityDetail } from "@/pages/OpportunityDetail"
 import { Pipeline } from "@/pages/Pipeline"
 import { Activities } from "@/pages/Activities"
 import { Tasks } from "@/pages/Tasks"
@@ -53,6 +54,10 @@ export const router = createBrowserRouter([
       {
         path: "opportunities",
         element: <Opportunities />,
+      },
+      {
+        path: "opportunities/:id",
+        element: <OpportunityDetail />,
       },
       {
         path: "pipeline",

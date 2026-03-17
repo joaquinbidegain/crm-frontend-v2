@@ -45,3 +45,5 @@ export interface TaskResponse {
 
 /** Alias para compatibilidad */
 export type Task = TaskResponse
+export type TaskCreateInput = TaskRequest
+export type TaskUpdateInput = Partial<TaskRequest>

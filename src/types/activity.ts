@@ -38,3 +38,5 @@ export interface ActivityResponse {
 
 /** Alias para compatibilidad */
 export type Activity = ActivityResponse
+export type ActivityCreateInput = ActivityRequest
+export type ActivityUpdateInput = Partial<ActivityRequest>

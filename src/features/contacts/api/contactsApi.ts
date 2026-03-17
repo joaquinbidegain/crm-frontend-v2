@@ -1,17 +1,71 @@
-import { api } from "@/lib/axios"
-import type { Contact, ContactCreateInput, ContactUpdateInput } from "@/types/contact"
-import type { PaginatedResponse } from "@/types/api"
+import api from "@/lib/axios"
+import type { ContactRequest, ContactResponse } from "@/types/contact"
+import type { PageResponse } from "@/types/api"
+
+export interface ContactsFilters {
+  search?: string
+  companyId?: number
+  page?: number
+  size?: number
+}
 
 export const contactsApi = {
-  list: (params?: { page?: number; size?: number; search?: string; companyId?: number }) =>
-    api.get<PaginatedResponse<Contact>>("/contacts", { params }).then((r) => r.data),
+  // Listar contactos con filtros y paginación
+  getAll: async (filters: ContactsFilters = {}): Promise<PageResponse<ContactResponse>> => {
+    const params = new URLSearchParams()
+    if (filters.search) params.append("search", filters.search)
+    if (filters.companyId !== undefined) params.append("companyId", filters.companyId.toString())
+    if (filters.page !== undefined) params.append("page", filters.page.toString())
+    if (filters.size !== undefined) params.append("size", filters.size.toString())
 
-  getById: (id: number) => api.get<Contact>(`/contacts/${id}`).then((r) => r.data),
+    const { data } = await api.get<PageResponse<ContactResponse>>(
+      `/contacts?${params.toString()}`
+    )
+    return data
+  },
 
-  create: (body: ContactCreateInput) => api.post<Contact>("/contacts", body).then((r) => r.data),
+  // Obtener contacto por ID
+  getById: async (id: number): Promise<ContactResponse> => {
+    const { data } = await api.get<ContactResponse>(`/contacts/${id}`)
+    return data
+  },
 
-  update: (id: number, body: ContactUpdateInput) =>
-    api.put<Contact>(`/contacts/${id}`, body).then((r) => r.data),
+  // Crear contacto
+  create: async (contact: ContactRequest): Promise<ContactResponse> => {
+    const { data } = await api.post<ContactResponse>("/contacts", contact)
+    return data
+  },
 
-  delete: (id: number) => api.delete(`/contacts/${id}`),
+  // Actualizar contacto
+  update: async (id: number, contact: ContactRequest): Promise<ContactResponse> => {
+    const { data } = await api.put<ContactResponse>(`/contacts/${id}`, contact)
+    return data
+  },
+
+  // Eliminar contacto
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/contacts/${id}`)
+  },
+
+  // Obtener timeline de contacto
+  getTimeline: async (id: number): Promise<any[]> => {
+    const { data } = await api.get<any[]>(`/contacts/${id}/timeline`)
+    return data
+  },
+
+  // Obtener contactos de una compañía
+  getByCompany: async (
+    companyId: number,
+    filters: Omit<ContactsFilters, "companyId"> = {}
+  ): Promise<PageResponse<ContactResponse>> => {
+    const params = new URLSearchParams()
+    if (filters.search) params.append("search", filters.search)
+    if (filters.page !== undefined) params.append("page", filters.page.toString())
+    if (filters.size !== undefined) params.append("size", filters.size.toString())
+
+    const { data } = await api.get<PageResponse<ContactResponse>>(
+      `/companies/${companyId}/contacts?${params.toString()}`
+    )
+    return data
+  },
 }

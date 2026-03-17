@@ -1,17 +1,51 @@
-import { api } from "@/lib/axios"
-import type { Company, CompanyCreateInput, CompanyUpdateInput } from "@/types/company"
-import type { PaginatedResponse } from "@/types/api"
+import api from "@/lib/axios"
+import type { CompanyRequest, CompanyResponse } from "@/types/company"
+import type { PageResponse } from "@/types/api"
+
+export interface CompaniesFilters {
+  name?: string
+  page?: number
+  size?: number
+}
 
 export const companiesApi = {
-  list: (params?: { page?: number; size?: number; search?: string }) =>
-    api.get<PaginatedResponse<Company>>("/companies", { params }).then((r) => r.data),
+  // Listar companies con filtros y paginación
+  getAll: async (filters: CompaniesFilters = {}): Promise<PageResponse<CompanyResponse>> => {
+    const params = new URLSearchParams()
+    if (filters.name) params.append("name", filters.name)
+    if (filters.page !== undefined) params.append("page", filters.page.toString())
+    if (filters.size !== undefined) params.append("size", filters.size.toString())
 
-  getById: (id: number) => api.get<Company>(`/companies/${id}`).then((r) => r.data),
+    const { data } = await api.get<PageResponse<CompanyResponse>>(`/companies?${params.toString()}`)
+    return data
+  },
 
-  create: (body: CompanyCreateInput) => api.post<Company>("/companies", body).then((r) => r.data),
+  // Obtener company por ID
+  getById: async (id: number): Promise<CompanyResponse> => {
+    const { data } = await api.get<CompanyResponse>(`/companies/${id}`)
+    return data
+  },
 
-  update: (id: number, body: CompanyUpdateInput) =>
-    api.put<Company>(`/companies/${id}`, body).then((r) => r.data),
+  // Crear company
+  create: async (company: CompanyRequest): Promise<CompanyResponse> => {
+    const { data } = await api.post<CompanyResponse>("/companies", company)
+    return data
+  },
 
-  delete: (id: number) => api.delete(`/companies/${id}`),
+  // Actualizar company
+  update: async (id: number, company: CompanyRequest): Promise<CompanyResponse> => {
+    const { data } = await api.put<CompanyResponse>(`/companies/${id}`, company)
+    return data
+  },
+
+  // Eliminar company
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/companies/${id}`)
+  },
+
+  // Obtener timeline de company
+  getTimeline: async (id: number): Promise<any[]> => {
+    const { data } = await api.get<any[]>(`/companies/${id}/timeline`)
+    return data
+  },
 }
