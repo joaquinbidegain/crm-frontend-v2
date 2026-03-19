@@ -147,11 +147,13 @@ export function useCloseOpportunity() {
       id,
       won,
       actualCloseDate,
+      lostReason,
     }: {
       id: number
       won: boolean
       actualCloseDate: string
-    }) => opportunitiesApi.close(id, { won, actualCloseDate }),
+      lostReason?: string
+    }) => opportunitiesApi.close(id, { won, actualCloseDate, lostReason }),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: opportunitiesKeys.detail(variables.id) })
       queryClient.invalidateQueries({ queryKey: opportunitiesKeys.lists() })

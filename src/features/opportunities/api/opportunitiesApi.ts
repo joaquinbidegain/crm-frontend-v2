@@ -21,6 +21,7 @@ export interface AssignOpportunityPayload {
 export interface CloseOpportunityPayload {
   won: boolean
   actualCloseDate: string
+  lostReason?: string
 }
 
 export const opportunitiesApi = {

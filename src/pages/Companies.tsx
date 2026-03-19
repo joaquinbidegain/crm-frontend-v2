@@ -1,10 +1,11 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { Plus, Search, Download } from "lucide-react"
+import { Plus, Search, Download, Upload } from "lucide-react"
 import { useCompanies, useCreateCompany } from "@/features/companies/hooks/useCompanies"
 import { LoadingSpinner } from "@/components/common/LoadingSpinner"
 import { ErrorMessage } from "@/components/common/ErrorMessage"
 import { Modal } from "@/components/ui/Modal"
+import { CsvImportModal } from "@/components/ui/CsvImportModal"
 import { CompanyForm } from "@/features/companies/components/CompanyForm"
 import { useDebounce } from "@/hooks/useDebounce"
 import { companiesApi } from "@/features/companies/api/companiesApi"
@@ -14,6 +15,7 @@ import type { CompanyRequest } from "@/types/company"
 export function Companies() {
   const [search, setSearch] = useState("")
   const [showCreate, setShowCreate] = useState(false)
+  const [showImport, setShowImport] = useState(false)
   const [exporting, setExporting] = useState(false)
   const debouncedSearch = useDebounce(search, 400)
 
@@ -66,6 +68,14 @@ export function Companies() {
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Empresas</h1>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowImport(true)}
+            className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent"
+          >
+            <Upload className="h-4 w-4" />
+            Importar CSV
+          </button>
           <button
             type="button"
             onClick={handleExport}
@@ -122,6 +132,14 @@ export function Companies() {
       <Modal open={showCreate} onClose={() => setShowCreate(false)} title="Nueva empresa">
         <CompanyForm onSubmit={handleCreate} isLoading={createCompany.isPending} />
       </Modal>
+
+      <CsvImportModal
+        open={showImport}
+        onClose={() => setShowImport(false)}
+        onImport={(file) => companiesApi.importCsv(file)}
+        entityName="Empresas"
+        templateHeaders="name,industry,size,phone,website,address"
+      />
     </div>
   )
 }

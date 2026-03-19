@@ -77,5 +77,41 @@ export const tasksApi = {
     )
     return data
   },
+
+  // Tareas por contacto
+  getByContact: async (
+    contactId: number,
+    filters: Omit<TasksFilters, "status"> = {}
+  ): Promise<PageResponse<TaskResponse>> => {
+    const params = buildParams(filters as TasksFilters)
+    const { data } = await api.get<PageResponse<TaskResponse>>(
+      `/tasks/contact/${contactId}?${params.toString()}`
+    )
+    return data
+  },
+
+  // Tareas por empresa
+  getByCompany: async (
+    companyId: number,
+    filters: Omit<TasksFilters, "status"> = {}
+  ): Promise<PageResponse<TaskResponse>> => {
+    const params = buildParams(filters as TasksFilters)
+    const { data } = await api.get<PageResponse<TaskResponse>>(
+      `/tasks/company/${companyId}?${params.toString()}`
+    )
+    return data
+  },
+
+  // Tareas por oportunidad
+  getByOpportunity: async (
+    opportunityId: number,
+    filters: Omit<TasksFilters, "status"> = {}
+  ): Promise<PageResponse<TaskResponse>> => {
+    const params = buildParams(filters as TasksFilters)
+    const { data } = await api.get<PageResponse<TaskResponse>>(
+      `/tasks/opportunity/${opportunityId}?${params.toString()}`
+    )
+    return data
+  },
 }
 

@@ -15,7 +15,9 @@ import { ErrorMessage } from "@/components/common/ErrorMessage"
 import { Modal } from "@/components/ui/Modal"
 import { Badge } from "@/components/ui/Badge"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
+import { Pagination } from "@/components/ui/Pagination"
 import { TaskForm } from "@/features/tasks/components/TaskForm"
+import { usePagination } from "@/hooks/usePagination"
 import type { TaskRequest, TaskStatus, TaskPriority } from "@/types/task"
 
 const STATUS_TABS: { value: TaskStatus | "ALL"; label: string }[] = [
@@ -44,15 +46,17 @@ export function Tasks() {
   const [showCreate, setShowCreate] = useState(false)
   const [editTask, setEditTask] = useState<{ id: number; data: TaskRequest } | null>(null)
   const [deleteId, setDeleteId] = useState<number | null>(null)
+  const { page, size, setPage, reset } = usePagination(0, 20)
 
   const filters = activeTab !== "ALL" ? { status: activeTab } : {}
-  const { data, isLoading, error, refetch } = useTasks({ ...filters, page: 0, size: 50 })
+  const { data, isLoading, error, refetch } = useTasks({ ...filters, page, size })
   const createTask = useCreateTask()
   const updateTask = useUpdateTask()
   const completeTask = useCompleteTask()
   const deleteTask = useDeleteTask()
 
   const tasks = data?.content ?? []
+  const totalPages = data?.totalPages ?? 0
 
   const handleCreate = (formData: TaskRequest) => {
     createTask.mutate(formData, { onSuccess: () => setShowCreate(false) })
@@ -91,6 +95,7 @@ export function Tasks() {
             <Tabs.Trigger
               key={tab.value}
               value={tab.value}
+              onClick={() => reset()}
               className="px-4 py-2 text-sm text-muted-foreground data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-foreground"
             >
               {tab.label}
@@ -109,6 +114,7 @@ export function Tasks() {
             ) : tasks.length === 0 ? (
               <p className="py-8 text-center text-muted-foreground">No hay tareas.</p>
             ) : (
+              <>
               <ul className="divide-y divide-border rounded-lg border border-border bg-card">
                 {tasks.map((task) => {
                   const isOverdue =
@@ -184,6 +190,8 @@ export function Tasks() {
                   )
                 })}
               </ul>
+              <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+              </>
             )}
           </Tabs.Content>
         ))}

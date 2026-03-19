@@ -7,7 +7,7 @@ export interface DateRangeParams {
   endDate?: string
 }
 
-const buildParams = (params: Record<string, string | number | undefined>) => {
+const buildParams = (params: object) => {
   const search = new URLSearchParams()
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== null) {

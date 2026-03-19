@@ -4,6 +4,7 @@ import type { PipelineStageResponse } from "./pipelineStage"
 export interface OpportunityRequest {
   title: string
   amount?: number
+  probability?: number
   expectedCloseDate?: string
   description?: string
   companyId?: number
@@ -22,6 +23,7 @@ export interface OpportunityResponse {
   weightedAmount?: number
   expectedCloseDate?: string
   actualCloseDate?: string
+  lostReason?: string
   description?: string
   customFields?: Record<string, unknown>
   currentStageId?: number
@@ -70,6 +72,7 @@ export interface OpportunityAssignRequest {
 export interface OpportunityCloseRequest {
   won: boolean
   actualCloseDate: string
+  lostReason?: string
 }
 
 /** Vista de pipeline agrupada por etapa */

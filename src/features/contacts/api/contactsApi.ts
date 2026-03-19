@@ -53,6 +53,18 @@ export const contactsApi = {
     return data
   },
 
+  // Importar CSV
+  importCsv: async (file: File): Promise<{ imported: number; errors: string[] }> => {
+    const formData = new FormData()
+    formData.append("file", file)
+    const { data } = await api.post<{ imported: number; errors: string[] }>(
+      "/contacts/import",
+      formData,
+      { headers: { "Content-Type": "multipart/form-data" } }
+    )
+    return data
+  },
+
   // Obtener contactos de una compañía
   getByCompany: async (
     companyId: number,

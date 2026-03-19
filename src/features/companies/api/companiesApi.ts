@@ -48,4 +48,16 @@ export const companiesApi = {
     const { data } = await api.get<any[]>(`/companies/${id}/timeline`)
     return data
   },
+
+  // Importar CSV
+  importCsv: async (file: File): Promise<{ imported: number; errors: string[] }> => {
+    const formData = new FormData()
+    formData.append("file", file)
+    const { data } = await api.post<{ imported: number; errors: string[] }>(
+      "/companies/import",
+      formData,
+      { headers: { "Content-Type": "multipart/form-data" } }
+    )
+    return data
+  },
 }

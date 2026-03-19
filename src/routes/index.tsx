@@ -1,5 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router-dom"
 import { Login } from "@/pages/Login"
+import { ForgotPassword } from "@/pages/ForgotPassword"
+import { ResetPassword } from "@/pages/ResetPassword"
 import { Dashboard } from "@/pages/Dashboard"
 import { Companies } from "@/pages/Companies"
 import { CompanyDetail } from "@/pages/CompanyDetail"
@@ -10,6 +12,17 @@ import { OpportunityDetail } from "@/pages/OpportunityDetail"
 import { Pipeline } from "@/pages/Pipeline"
 import { Activities } from "@/pages/Activities"
 import { Tasks } from "@/pages/Tasks"
+import { Users } from "@/pages/Users"
+import { Profile } from "@/pages/Profile"
+import { Reports } from "@/pages/Reports"
+import { WhatsApp } from "@/pages/WhatsApp"
+import { Inventory } from "@/pages/Inventory"
+import { Quotes } from "@/pages/Quotes"
+import { QuoteDetail } from "@/pages/QuoteDetail"
+import { Vehicles } from "@/pages/Vehicles"
+import { VehicleDetail } from "@/pages/VehicleDetail"
+import { MercadoLibre } from "@/pages/MercadoLibre"
+import { Integrations } from "@/pages/Integrations"
 import { NotFound } from "@/pages/NotFound"
 import { AppLayout } from "@/components/layout/AppLayout"
 import ProtectedRoute from "@/features/auth/components/ProtectedRoute"
@@ -18,6 +31,14 @@ export const router = createBrowserRouter([
   {
     path: "/login",
     element: <Login />,
+  },
+  {
+    path: "/forgot-password",
+    element: <ForgotPassword />,
+  },
+  {
+    path: "/reset-password",
+    element: <ResetPassword />,
   },
   {
     path: "/",
@@ -70,6 +91,54 @@ export const router = createBrowserRouter([
       {
         path: "tasks",
         element: <Tasks />,
+      },
+      {
+        path: "users",
+        element: <Users />,
+      },
+      {
+        path: "profile",
+        element: <Profile />,
+      },
+      {
+        path: "reports",
+        element: <Reports />,
+      },
+      {
+        path: "comunicaciones",
+        element: <WhatsApp />,
+      },
+      {
+        path: "whatsapp",
+        element: <Navigate to="/comunicaciones" replace />,
+      },
+      {
+        path: "inventory",
+        element: <Inventory />,
+      },
+      {
+        path: "quotes",
+        element: <Quotes />,
+      },
+      {
+        path: "quotes/:id",
+        element: <QuoteDetail />,
+      },
+      {
+        path: "vehicles",
+        element: <Vehicles />,
+      },
+      {
+        path: "vehicles/:id",
+        element: <VehicleDetail />,
+      },
+      {
+        path: "mercadolibre",
+        element: <MercadoLibre />,
+      },
+      {
+        path: "integrations",
+        element: <Integrations />,
       },
     ],
   },

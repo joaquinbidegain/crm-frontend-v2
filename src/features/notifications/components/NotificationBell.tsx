@@ -3,11 +3,13 @@ import { Link } from "react-router-dom"
 import { Bell } from "lucide-react"
 import * as Popover from "@radix-ui/react-popover"
 import { useQuery } from "@tanstack/react-query"
-import { format } from "date-fns"
+import { format, addHours, isAfter, isBefore } from "date-fns"
 import { es } from "date-fns/locale/es"
 import { tasksApi } from "@/features/tasks/api/tasksApi"
+import { activitiesApi } from "@/features/activities/api/activitiesApi"
 import { useAuth } from "@/features/auth/hooks/useAuth"
 import type { TaskResponse } from "@/types/task"
+import type { ActivityResponse } from "@/types/activity"
 
 export function NotificationBell() {
   const { user } = useAuth()
@@ -25,10 +27,24 @@ export function NotificationBell() {
     enabled: !!user?.id,
   })
 
+  const { data: activitiesData } = useQuery({
+    queryKey: ["activities", "upcoming", "bell"],
+    queryFn: () => activitiesApi.getAll({ size: 50, page: 0 }),
+  })
+
   const overdueTasks: TaskResponse[] = overdueData?.content ?? []
   const pendingTasks: TaskResponse[] = pendingData?.content ?? []
+
+  // Filter activities in the next 24 hours
+  const now = new Date()
+  const in24h = addHours(now, 24)
+  const upcomingActivities: ActivityResponse[] = (activitiesData?.content ?? []).filter((a) => {
+    const d = new Date(a.activityDate)
+    return isAfter(d, now) && isBefore(d, in24h)
+  })
+
   const badgeCount = Math.min(overdueTasks.length, 99)
-  const hasNotifications = overdueTasks.length > 0 || pendingTasks.length > 0
+  const hasNotifications = overdueTasks.length > 0 || pendingTasks.length > 0 || upcomingActivities.length > 0
 
   function formatDate(dateStr?: string) {
     if (!dateStr) return ""
@@ -126,8 +142,49 @@ export function NotificationBell() {
                     </ul>
                   </div>
                 )}
+
+                {upcomingActivities.length > 0 && (
+                  <div>
+                    <p className="bg-muted px-4 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Actividades próximas (24h)
+                    </p>
+                    <ul className="divide-y divide-border">
+                      {upcomingActivities.map((a) => (
+                        <li key={a.id}>
+                          <Link
+                            to="/activities"
+                            onClick={() => setOpen(false)}
+                            className="flex items-start justify-between px-4 py-3 hover:bg-accent"
+                          >
+                            <span className="text-sm font-medium line-clamp-2">{a.subject}</span>
+                            <span className="ml-3 shrink-0 text-xs text-muted-foreground">
+                              {formatDate(a.activityDate)}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </>
             )}
+          </div>
+
+          <div className="flex justify-between border-t border-border px-4 py-2">
+            <Link
+              to="/tasks"
+              onClick={() => setOpen(false)}
+              className="text-xs text-primary hover:underline"
+            >
+              Ver tareas
+            </Link>
+            <Link
+              to="/activities"
+              onClick={() => setOpen(false)}
+              className="text-xs text-primary hover:underline"
+            >
+              Ver actividades
+            </Link>
           </div>
         </Popover.Content>
       </Popover.Portal>

@@ -10,6 +10,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth"
 const schema = z.object({
   title: z.string().min(1, "Título requerido"),
   amount: z.coerce.number().optional(),
+  probability: z.coerce.number().min(0).max(100).optional(),
   expectedCloseDate: z.string().optional(),
   description: z.string().optional(),
   companyId: z.coerce.number().optional(),
@@ -63,9 +64,13 @@ export function OpportunityForm({ defaultValues, onSubmit, isLoading }: Opportun
           <input {...register("amount")} type="number" min="0" step="0.01" className={inputClass} />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium">Cierre estimado</label>
-          <input {...register("expectedCloseDate")} type="date" className={inputClass} />
+          <label className="mb-1 block text-sm font-medium">Probabilidad (%)</label>
+          <input {...register("probability")} type="number" min="0" max="100" className={inputClass} placeholder="Auto" />
         </div>
+      </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium">Cierre estimado</label>
+        <input {...register("expectedCloseDate")} type="date" className={inputClass} />
       </div>
       <div>
         <label className="mb-1 block text-sm font-medium">Etapa</label>

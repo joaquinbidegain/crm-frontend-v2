@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Link } from "react-router-dom"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -80,6 +81,14 @@ export function LoginForm() {
       >
         {isSubmitting ? "Entrando..." : "Iniciar sesión"}
       </button>
+      <div className="text-center">
+        <Link
+          to="/forgot-password"
+          className="text-sm text-muted-foreground hover:text-foreground hover:underline"
+        >
+          ¿Olvidaste tu contraseña?
+        </Link>
+      </div>
     </form>
   )
 }

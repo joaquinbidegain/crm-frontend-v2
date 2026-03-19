@@ -7,9 +7,11 @@ import { useDebounce } from "@/hooks/useDebounce"
 import { companiesApi } from "@/features/companies/api/companiesApi"
 import { contactsApi } from "@/features/contacts/api/contactsApi"
 import { opportunitiesApi } from "@/features/opportunities/api/opportunitiesApi"
+import { vehicleApi } from "@/features/vehicles/api/vehicleApi"
 import type { CompanyResponse } from "@/types/company"
 import type { ContactResponse } from "@/types/contact"
 import type { OpportunityResponse } from "@/types/opportunity"
+import type { VehicleResponse } from "@/types/vehicle"
 
 export function GlobalSearch() {
   const [query, setQuery] = useState("")
@@ -36,11 +38,18 @@ export function GlobalSearch() {
     enabled,
   })
 
+  const { data: vehiclesData } = useQuery({
+    queryKey: ["global-search", "vehicles", debouncedQ],
+    queryFn: () => vehicleApi.getAll({ search: debouncedQ, size: 5 }),
+    enabled,
+  })
+
   const companies: CompanyResponse[] = companiesData?.content ?? []
   const contacts: ContactResponse[] = contactsData?.content ?? []
   const opportunities: OpportunityResponse[] = opportunitiesData?.content ?? []
+  const vehicles: VehicleResponse[] = vehiclesData?.content ?? []
 
-  const hasResults = companies.length > 0 || contacts.length > 0 || opportunities.length > 0
+  const hasResults = companies.length > 0 || contacts.length > 0 || opportunities.length > 0 || vehicles.length > 0
   const showDropdown = open && debouncedQ.length >= 2
 
   useEffect(() => {
@@ -166,6 +175,45 @@ export function GlobalSearch() {
                                 ${o.amount.toLocaleString()}
                               </span>
                             )}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+
+                {vehicles.length > 0 && (
+                  <section>
+                    <p className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Vehículos
+                    </p>
+                    <ul>
+                      {vehicles.map((v) => (
+                        <li key={v.id}>
+                          <Link
+                            to={`/vehicles/${v.id}`}
+                            onClick={handleSelect}
+                            className="flex items-center gap-3 px-3 py-2 hover:bg-accent"
+                          >
+                            {v.primaryImageUrl ? (
+                              <img
+                                src={v.primaryImageUrl}
+                                alt=""
+                                className="h-8 w-10 shrink-0 rounded object-cover"
+                              />
+                            ) : (
+                              <div className="h-8 w-10 shrink-0 rounded bg-muted" />
+                            )}
+                            <div className="min-w-0">
+                              <span className="block truncate text-sm font-medium">
+                                {v.make} {v.model} {v.version}
+                              </span>
+                              <span className="text-xs text-muted-foreground">
+                                {v.year && `${v.year} · `}
+                                {v.condition === "NEW" ? "Nuevo" : "Usado"}
+                                {v.basePrice != null && ` · $${v.basePrice.toLocaleString("es-AR")}`}
+                              </span>
+                            </div>
                           </Link>
                         </li>
                       ))}

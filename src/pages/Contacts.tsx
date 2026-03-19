@@ -1,10 +1,11 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { Plus, Search, Download } from "lucide-react"
+import { Plus, Search, Download, Upload } from "lucide-react"
 import { useContacts, useCreateContact } from "@/features/contacts/hooks/useContacts"
 import { LoadingSpinner } from "@/components/common/LoadingSpinner"
 import { ErrorMessage } from "@/components/common/ErrorMessage"
 import { Modal } from "@/components/ui/Modal"
+import { CsvImportModal } from "@/components/ui/CsvImportModal"
 import { ContactForm } from "@/features/contacts/components/ContactForm"
 import { useDebounce } from "@/hooks/useDebounce"
 import { contactsApi } from "@/features/contacts/api/contactsApi"
@@ -14,6 +15,7 @@ import type { ContactRequest } from "@/types/contact"
 export function Contacts() {
   const [search, setSearch] = useState("")
   const [showCreate, setShowCreate] = useState(false)
+  const [showImport, setShowImport] = useState(false)
   const [exporting, setExporting] = useState(false)
   const debouncedSearch = useDebounce(search, 400)
 
@@ -66,6 +68,14 @@ export function Contacts() {
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Contactos</h1>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowImport(true)}
+            className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent"
+          >
+            <Upload className="h-4 w-4" />
+            Importar CSV
+          </button>
           <button
             type="button"
             onClick={handleExport}
@@ -122,6 +132,14 @@ export function Contacts() {
       <Modal open={showCreate} onClose={() => setShowCreate(false)} title="Nuevo contacto">
         <ContactForm onSubmit={handleCreate} isLoading={createContact.isPending} />
       </Modal>
+
+      <CsvImportModal
+        open={showImport}
+        onClose={() => setShowImport(false)}
+        onImport={(file) => contactsApi.importCsv(file)}
+        entityName="Contactos"
+        templateHeaders="firstName,lastName,email,phone,position,companyName"
+      />
     </div>
   )
 }

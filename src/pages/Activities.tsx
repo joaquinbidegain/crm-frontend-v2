@@ -12,7 +12,9 @@ import { LoadingSpinner } from "@/components/common/LoadingSpinner"
 import { ErrorMessage } from "@/components/common/ErrorMessage"
 import { Modal } from "@/components/ui/Modal"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
+import { Pagination } from "@/components/ui/Pagination"
 import { ActivityForm } from "@/features/activities/components/ActivityForm"
+import { usePagination } from "@/hooks/usePagination"
 import type { ActivityRequest, ActivityType } from "@/types/activity"
 
 const TYPE_FILTERS: { value: ActivityType | "ALL"; label: string }[] = [
@@ -39,13 +41,15 @@ export function Activities() {
     null
   )
   const [deleteId, setDeleteId] = useState<number | null>(null)
+  const { page, size, setPage } = usePagination(0, 20)
 
-  const { data, isLoading, error, refetch } = useActivities({ page: 0, size: 50 })
+  const { data, isLoading, error, refetch } = useActivities({ page, size })
   const createActivity = useCreateActivity()
   const updateActivity = useUpdateActivity()
   const deleteActivity = useDeleteActivity()
 
   const allActivities = data?.content ?? []
+  const totalPages = data?.totalPages ?? 0
   const activities =
     typeFilter === "ALL" ? allActivities : allActivities.filter((a) => a.type === typeFilter)
 
@@ -108,6 +112,7 @@ export function Activities() {
           {typeFilter !== "ALL" ? "No hay actividades de este tipo." : "No hay actividades."}
         </p>
       ) : (
+        <>
         <ul className="space-y-2">
           {activities.map((a) => (
             <li
@@ -162,6 +167,8 @@ export function Activities() {
             </li>
           ))}
         </ul>
+        <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+        </>
       )}
 
       <Modal

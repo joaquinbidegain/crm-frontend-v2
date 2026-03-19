@@ -16,6 +16,7 @@ function todayString() {
 export function CloseOpportunityModal({ open, onClose, opportunity }: CloseOpportunityModalProps) {
   const [won, setWon] = useState(true)
   const [actualCloseDate, setActualCloseDate] = useState(todayString)
+  const [lostReason, setLostReason] = useState("")
 
   const closeOpp = useCloseOpportunity()
 
@@ -23,7 +24,7 @@ export function CloseOpportunityModal({ open, onClose, opportunity }: CloseOppor
     e.preventDefault()
     if (!opportunity) return
     closeOpp.mutate(
-      { id: opportunity.id, won, actualCloseDate },
+      { id: opportunity.id, won, actualCloseDate, lostReason: !won ? lostReason : undefined },
       { onSuccess: () => onClose() }
     )
   }
@@ -74,6 +75,20 @@ export function CloseOpportunityModal({ open, onClose, opportunity }: CloseOppor
               className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
+
+          {/* Lost reason — only when won=false */}
+          {!won && (
+            <div>
+              <label className="mb-1 block text-sm font-medium">Motivo de pérdida</label>
+              <textarea
+                value={lostReason}
+                onChange={(e) => setLostReason(e.target.value)}
+                rows={2}
+                placeholder="Precio, competencia, timing…"
+                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              />
+            </div>
+          )}
 
           <button
             type="submit"

@@ -12,6 +12,9 @@ export const tasksKeys = {
   overdue: () => [...tasksKeys.all, "overdue"] as const,
   byAssigned: (userId: number, filters: TasksFilters) =>
     [...tasksKeys.lists(), "assigned", userId, filters] as const,
+  byContact: (contactId: number) => [...tasksKeys.lists(), "contact", contactId] as const,
+  byCompany: (companyId: number) => [...tasksKeys.lists(), "company", companyId] as const,
+  byOpportunity: (opportunityId: number) => [...tasksKeys.lists(), "opportunity", opportunityId] as const,
 }
 
 export function useTasks(filters: TasksFilters = {}) {
@@ -41,6 +44,30 @@ export function useTasksByAssignedUser(userId: number, filters: Omit<TasksFilter
     queryKey: tasksKeys.byAssigned(userId, filters as TasksFilters),
     queryFn: () => tasksApi.getByAssignedUser(userId, filters),
     enabled: !!userId,
+  })
+}
+
+export function useTasksByContact(contactId: number, filters: Omit<TasksFilters, "status"> = {}) {
+  return useQuery({
+    queryKey: tasksKeys.byContact(contactId),
+    queryFn: () => tasksApi.getByContact(contactId, filters),
+    enabled: !!contactId,
+  })
+}
+
+export function useTasksByCompany(companyId: number, filters: Omit<TasksFilters, "status"> = {}) {
+  return useQuery({
+    queryKey: tasksKeys.byCompany(companyId),
+    queryFn: () => tasksApi.getByCompany(companyId, filters),
+    enabled: !!companyId,
+  })
+}
+
+export function useTasksByOpportunity(opportunityId: number, filters: Omit<TasksFilters, "status"> = {}) {
+  return useQuery({
+    queryKey: tasksKeys.byOpportunity(opportunityId),
+    queryFn: () => tasksApi.getByOpportunity(opportunityId, filters),
+    enabled: !!opportunityId,
   })
 }
 

@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useParams, Link, useNavigate } from "react-router-dom"
 import * as Tabs from "@radix-ui/react-tabs"
-import { ArrowLeft, Edit, Trash2 } from "lucide-react"
+import { ArrowLeft, Edit, Trash2, Plus } from "lucide-react"
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
 import {
@@ -10,13 +10,64 @@ import {
   useDeleteContact,
   useContactTimeline,
 } from "@/features/contacts/hooks/useContacts"
+import {
+  useActivitiesByContact,
+  useCreateActivity,
+} from "@/features/activities/hooks/useActivities"
+import { useTasksByContact, useCreateTask } from "@/features/tasks/hooks/useTasks"
 import { LoadingSpinner } from "@/components/common/LoadingSpinner"
 import { ErrorMessage } from "@/components/common/ErrorMessage"
+import { Badge } from "@/components/ui/Badge"
 import { Modal } from "@/components/ui/Modal"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import { ContactForm } from "@/features/contacts/components/ContactForm"
 import { NoteSection } from "@/features/notes/components/NoteSection"
+import { ActivityForm } from "@/features/activities/components/ActivityForm"
+import { TaskForm } from "@/features/tasks/components/TaskForm"
 import type { ContactRequest } from "@/types/contact"
+import type { ActivityRequest } from "@/types/activity"
+import type { TaskRequest } from "@/types/task"
+
+const ACTIVITY_LABELS: Record<string, string> = {
+  CALL: "Llamada",
+  EMAIL: "Email",
+  MEETING: "Reunión",
+  NOTE: "Nota",
+  OTHER: "Otro",
+  WHATSAPP: "WhatsApp",
+}
+
+const ACTIVITY_ICONS: Record<string, string> = {
+  CALL: "📞",
+  EMAIL: "✉️",
+  MEETING: "🤝",
+  NOTE: "📝",
+  OTHER: "📌",
+  WHATSAPP: "💬",
+}
+
+const ACTIVITY_COLORS: Record<string, string> = {
+  CALL: "border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-900/20",
+  EMAIL: "border-purple-200 bg-purple-50 dark:border-purple-800 dark:bg-purple-900/20",
+  MEETING: "border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-900/20",
+  NOTE: "border-yellow-200 bg-yellow-50 dark:border-yellow-800 dark:bg-yellow-900/20",
+  WHATSAPP: "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-900/20",
+  OTHER: "border-border bg-card",
+}
+
+const TASK_STATUS_LABELS: Record<string, string> = {
+  PENDING: "Pendiente",
+  IN_PROGRESS: "En progreso",
+  COMPLETED: "Completada",
+  CANCELLED: "Cancelada",
+}
+
+const TASK_STATUS_VARIANT: Record<string, "muted" | "warning" | "success" | "danger"> = {
+  PENDING: "muted",
+  IN_PROGRESS: "warning",
+  COMPLETED: "success",
+  CANCELLED: "danger",
+}
 
 export function ContactDetail() {
   const { id } = useParams<{ id: string }>()
@@ -25,12 +76,20 @@ export function ContactDetail() {
 
   const [showEdit, setShowEdit] = useState(false)
   const [showDelete, setShowDelete] = useState(false)
+  const [showAddActivity, setShowAddActivity] = useState(false)
+  const [showAddTask, setShowAddTask] = useState(false)
 
   const { data, isLoading, error, refetch } = useContact(contactId)
   const { data: timeline = [] } = useContactTimeline(contactId)
+  const { data: activitiesData } = useActivitiesByContact(contactId)
+  const activities = activitiesData?.content ?? []
+  const { data: tasksData } = useTasksByContact(contactId)
+  const tasks = tasksData?.content ?? []
 
   const updateContact = useUpdateContact()
   const deleteContact = useDeleteContact()
+  const createActivity = useCreateActivity()
+  const createTask = useCreateTask()
 
   if (!Number.isFinite(contactId)) {
     return (
@@ -68,6 +127,20 @@ export function ContactDetail() {
     })
   }
 
+  const handleCreateActivity = (formData: ActivityRequest) => {
+    createActivity.mutate(
+      { ...formData, contactId },
+      { onSuccess: () => setShowAddActivity(false) }
+    )
+  }
+
+  const handleCreateTask = (formData: TaskRequest) => {
+    createTask.mutate(
+      { ...formData, contactId },
+      { onSuccess: () => setShowAddTask(false) }
+    )
+  }
+
   return (
     <div>
       <Link
@@ -102,6 +175,8 @@ export function ContactDetail() {
         <Tabs.List className="mb-4 flex border-b border-border">
           {[
             { value: "info", label: "Información" },
+            { value: "activities", label: "Actividades" },
+            { value: "tasks", label: "Tareas" },
             { value: "notes", label: "Notas" },
             { value: "timeline", label: "Timeline" },
           ].map((tab) => (
@@ -161,6 +236,76 @@ export function ContactDetail() {
           </div>
         </Tabs.Content>
 
+        <Tabs.Content value="activities">
+          <div className="mb-3 flex justify-end">
+            <button
+              onClick={() => setShowAddActivity(true)}
+              className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Actividad
+            </button>
+          </div>
+          {activities.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No hay actividades registradas.</p>
+          ) : (
+            <ul className="space-y-2">
+              {activities.map((a) => (
+                <li key={a.id} className="rounded-lg border border-border bg-card p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">{a.subject}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {ACTIVITY_LABELS[a.type] ?? a.type}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {format(new Date(a.activityDate), "dd MMM yyyy HH:mm", { locale: es })}
+                  </p>
+                  {a.description && <p className="mt-1 text-sm">{a.description}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Tabs.Content>
+
+        <Tabs.Content value="tasks">
+          <div className="mb-3 flex justify-end">
+            <button
+              onClick={() => setShowAddTask(true)}
+              className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Tarea
+            </button>
+          </div>
+          {tasks.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No hay tareas registradas.</p>
+          ) : (
+            <ul className="space-y-2">
+              {tasks.map((t) => (
+                <li key={t.id} className="rounded-lg border border-border bg-card p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`text-sm font-medium ${t.isOverdue ? "text-destructive" : ""}`}>
+                      {t.title}
+                    </span>
+                    <Badge variant={TASK_STATUS_VARIANT[t.status] ?? "muted"}>
+                      {TASK_STATUS_LABELS[t.status] ?? t.status}
+                    </Badge>
+                  </div>
+                  <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
+                    {t.dueDate && (
+                      <span>
+                        Vence: {format(new Date(t.dueDate), "dd MMM yyyy", { locale: es })}
+                      </span>
+                    )}
+                    {t.assignedTo && <span>· {t.assignedTo.fullName}</span>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Tabs.Content>
+
         <Tabs.Content value="notes">
           <NoteSection contactId={contactId} />
         </Tabs.Content>
@@ -170,22 +315,70 @@ export function ContactDetail() {
             <p className="text-sm text-muted-foreground">Sin actividad registrada.</p>
           ) : (
             <ul className="space-y-2">
-              {(timeline as any[]).map((item, i) => (
-                <li key={i} className="rounded-lg border border-border bg-card p-4">
-                  <p className="text-sm">
-                    {item.description ?? item.type ?? JSON.stringify(item)}
-                  </p>
-                  {item.timestamp && (
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {format(new Date(item.timestamp), "dd MMM yyyy HH:mm", { locale: es })}
-                    </p>
-                  )}
-                </li>
-              ))}
+              {(timeline as any[]).map((item, i) => {
+                const activityType = item.metadata?.activityType as string | undefined
+                const icon = activityType ? (ACTIVITY_ICONS[activityType] ?? "📌") : (item.type === "TASK" ? "✅" : item.type === "NOTE" ? "📝" : "📌")
+                const colorClass = activityType ? (ACTIVITY_COLORS[activityType] ?? ACTIVITY_COLORS.OTHER) : "border-border bg-card"
+                const typeLabel = activityType ? (ACTIVITY_LABELS[activityType] ?? activityType) : (TASK_STATUS_LABELS[item.metadata?.status] ?? item.type)
+                const itemDate = item.date ?? item.timestamp ?? item.createdAt
+
+                return (
+                  <li key={i} className={`rounded-lg border p-4 ${colorClass}`}>
+                    <div className="flex items-start gap-3">
+                      <span className="text-lg leading-none mt-0.5">{icon}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            {typeLabel}
+                          </span>
+                          {item.metadata?.status && item.type === "TASK" && (
+                            <Badge variant={TASK_STATUS_VARIANT[item.metadata.status] ?? "muted"} className="text-[10px]">
+                              {TASK_STATUS_LABELS[item.metadata.status] ?? item.metadata.status}
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-sm font-medium">{item.title}</p>
+                        {item.description && (
+                          <p className="mt-1 text-sm text-muted-foreground line-clamp-3">{item.description}</p>
+                        )}
+                        <div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
+                          {itemDate && (
+                            <span>{format(new Date(itemDate), "dd MMM yyyy HH:mm", { locale: es })}</span>
+                          )}
+                          {item.createdByName && (
+                            <span className="flex items-center gap-1">
+                              <span className="h-3.5 w-3.5 rounded-full bg-muted inline-block" />
+                              {item.createdByName}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                )
+              })}
             </ul>
           )}
         </Tabs.Content>
       </Tabs.Root>
+
+      {/* Add Activity Modal */}
+      <Modal open={showAddActivity} onClose={() => setShowAddActivity(false)} title="Nueva actividad">
+        <ActivityForm
+          defaultValues={{ contactId }}
+          onSubmit={handleCreateActivity}
+          isLoading={createActivity.isPending}
+        />
+      </Modal>
+
+      {/* Add Task Modal */}
+      <Modal open={showAddTask} onClose={() => setShowAddTask(false)} title="Nueva tarea">
+        <TaskForm
+          defaultValues={{ contactId }}
+          onSubmit={handleCreateTask}
+          isLoading={createTask.isPending}
+        />
+      </Modal>
 
       <Modal open={showEdit} onClose={() => setShowEdit(false)} title="Editar contacto">
         <ContactForm
