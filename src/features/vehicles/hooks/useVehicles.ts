@@ -165,6 +165,18 @@ export function useVehiclePublications(vehicleId: number) {
   })
 }
 
+export function useDeletePublication(vehicleId: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (publicationId: number) =>
+      vehicleApi.deletePublication(vehicleId, publicationId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: vehicleKeys.publications(vehicleId) })
+      qc.invalidateQueries({ queryKey: vehicleKeys.all })
+    },
+  })
+}
+
 export function useSavePublication(vehicleId: number) {
   const qc = useQueryClient()
   return useMutation({

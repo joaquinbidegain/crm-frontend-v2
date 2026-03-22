@@ -99,3 +99,16 @@ export interface CreateCannedResponseRequest {
   title: string
   content: string
 }
+
+export interface DaySchedule {
+  open: boolean
+  start: string | null
+  end: string | null
+}
+
+export interface BusinessHoursConfig {
+  enabled: boolean
+  autoReplyMessage: string
+  timezone: string
+  schedule: Record<string, DaySchedule> // MON, TUE, WED, THU, FRI, SAT, SUN
+}

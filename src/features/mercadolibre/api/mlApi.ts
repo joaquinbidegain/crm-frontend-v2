@@ -62,6 +62,21 @@ export interface PublishVehiclePayload {
   vehicleCondition?: string
 }
 
+export interface SyncError {
+  mlItemId: string
+  title: string
+  reason: string
+}
+
+export interface SyncResult {
+  connectionId: number
+  mlNickname: string
+  total: number
+  imported: number
+  skipped: number
+  errors: SyncError[]
+}
+
 export const mlApi = {
   // ── OAuth ─────────────────────────────────────────────────────────────────
 
@@ -122,6 +137,13 @@ export const mlApi = {
     const { data } = await ml.post<MlQuestion>(`/questions/${id}/answer`, { text }, {
       params: { connectionId },
     })
+    return data
+  },
+
+  // ── Catalog Sync ──────────────────────────────────────────────────────────
+
+  syncCatalog: async (connectionId: number): Promise<SyncResult> => {
+    const { data } = await ml.post<SyncResult>(`/sync/${connectionId}`)
     return data
   },
 }

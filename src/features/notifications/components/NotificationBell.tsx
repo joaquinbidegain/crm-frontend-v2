@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { Bell } from "lucide-react"
+import { Bell, MessageCircle } from "lucide-react"
 import * as Popover from "@radix-ui/react-popover"
 import { useQuery } from "@tanstack/react-query"
 import { format, addHours, isAfter, isBefore } from "date-fns"
@@ -8,6 +8,7 @@ import { es } from "date-fns/locale/es"
 import { tasksApi } from "@/features/tasks/api/tasksApi"
 import { activitiesApi } from "@/features/activities/api/activitiesApi"
 import { useAuth } from "@/features/auth/hooks/useAuth"
+import { useConversations } from "@/features/integrations/whatsapp/hooks/useWhatsApp"
 import type { TaskResponse } from "@/types/task"
 import type { ActivityResponse } from "@/types/activity"
 
@@ -32,6 +33,17 @@ export function NotificationBell() {
     queryFn: () => activitiesApi.getAll({ size: 50, page: 0 }),
   })
 
+  const { data: conversations = [] } = useConversations()
+  const unreadConversations = conversations.filter(c => (c.unreadCount ?? 0) > 0)
+  const totalUnread = unreadConversations.reduce((sum, c) => sum + c.unreadCount, 0)
+
+  const CHANNEL_LABELS: Record<string, string> = {
+    WHATSAPP: "WhatsApp",
+    TELEGRAM: "Telegram",
+    INSTAGRAM: "Instagram",
+    FACEBOOK_MESSENGER: "Facebook",
+  }
+
   const overdueTasks: TaskResponse[] = overdueData?.content ?? []
   const pendingTasks: TaskResponse[] = pendingData?.content ?? []
 
@@ -43,8 +55,8 @@ export function NotificationBell() {
     return isAfter(d, now) && isBefore(d, in24h)
   })
 
-  const badgeCount = Math.min(overdueTasks.length, 99)
-  const hasNotifications = overdueTasks.length > 0 || pendingTasks.length > 0 || upcomingActivities.length > 0
+  const badgeCount = Math.min(overdueTasks.length + totalUnread, 99)
+  const hasNotifications = overdueTasks.length > 0 || pendingTasks.length > 0 || upcomingActivities.length > 0 || unreadConversations.length > 0
 
   function formatDate(dateStr?: string) {
     if (!dateStr) return ""
@@ -89,6 +101,41 @@ export function NotificationBell() {
               </p>
             ) : (
               <>
+                {unreadConversations.length > 0 && (
+                  <div>
+                    <p className="bg-green-500/10 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-green-700 dark:text-green-400">
+                      Mensajes sin leer ({totalUnread})
+                    </p>
+                    <ul className="divide-y divide-border">
+                      {unreadConversations.slice(0, 5).map((c) => (
+                        <li key={`${c.channel}-${c.contactId}`}>
+                          <Link
+                            to="/comunicaciones"
+                            onClick={() => setOpen(false)}
+                            className="flex items-center gap-3 px-4 py-3 hover:bg-accent"
+                          >
+                            <MessageCircle className="h-4 w-4 shrink-0 text-green-600" />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-medium">{c.name ?? c.externalId}</p>
+                              {c.lastMessage && (
+                                <p className="truncate text-xs text-muted-foreground">{c.lastMessage}</p>
+                              )}
+                            </div>
+                            <div className="flex shrink-0 flex-col items-end gap-1">
+                              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-green-500 px-1.5 text-[10px] font-bold text-white">
+                                {c.unreadCount}
+                              </span>
+                              <span className="text-[10px] text-muted-foreground">
+                                {CHANNEL_LABELS[c.channel] ?? c.channel}
+                              </span>
+                            </div>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
                 {overdueTasks.length > 0 && (
                   <div>
                     <p className="bg-destructive/10 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-destructive">
@@ -172,18 +219,25 @@ export function NotificationBell() {
 
           <div className="flex justify-between border-t border-border px-4 py-2">
             <Link
+              to="/comunicaciones"
+              onClick={() => setOpen(false)}
+              className="text-xs text-primary hover:underline"
+            >
+              Comunicaciones
+            </Link>
+            <Link
               to="/tasks"
               onClick={() => setOpen(false)}
               className="text-xs text-primary hover:underline"
             >
-              Ver tareas
+              Tareas
             </Link>
             <Link
               to="/activities"
               onClick={() => setOpen(false)}
               className="text-xs text-primary hover:underline"
             >
-              Ver actividades
+              Actividades
             </Link>
           </div>
         </Popover.Content>

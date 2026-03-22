@@ -10,6 +10,7 @@ import {
   XCircle,
   Clock,
   ListTodo,
+  Download,
 } from "lucide-react"
 import {
   useDashboardOverview,
@@ -18,8 +19,13 @@ import {
   useTopPerformers,
   useTopCompanies,
   useForecast,
+  useVehicleSalesMetrics,
 } from "@/features/dashboard/hooks/useDashboardStats"
+import type { VehicleSalesMetrics } from "@/features/dashboard/api/dashboardApi"
+import { Link } from "react-router-dom"
+import { Car } from "lucide-react"
 import { useAuth } from "@/features/auth/hooks/useAuth"
+import { useExportSales } from "@/features/excel/hooks/useExcel"
 import { SalesAreaChart } from "@/features/dashboard/components/SalesAreaChart"
 import { StageBarChart } from "@/features/dashboard/components/StageBarChart"
 import type {
@@ -240,6 +246,7 @@ export function Dashboard() {
 
   const overview = useDashboardOverview()
   const sales = useSalesDashboard(dateParams)
+  const vehicleSales = useVehicleSalesMetrics(dateParams)
   const conversion = useConversionRates(dateParams, isManagerOrAdmin)
   const performers = useTopPerformers({ ...dateParams, limit: 5 }, isManagerOrAdmin)
   const topCompanies = useTopCompanies(5)
@@ -328,6 +335,14 @@ export function Dashboard() {
         </div>
       </div>
 
+      {/* Vehicle Sales Panel */}
+      {vehicleSales.data || vehicleSales.isLoading ? (
+        <VehicleSalesPanel
+          data={vehicleSales.data as VehicleSalesMetrics | undefined}
+          isLoading={vehicleSales.isLoading}
+        />
+      ) : null}
+
       {/* Top companies + Forecast */}
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-lg border border-border bg-card p-5 shadow-sm">
@@ -347,6 +362,197 @@ export function Dashboard() {
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+// ── Vehicle Sales Panel ───────────────────────────────────────────────────────
+
+const PAYMENT_LABELS: Record<string, string> = {
+  CASH:      "Contado",
+  FINANCING: "Financiamiento",
+  TRANSFER:  "Transferencia",
+  CHECK:     "Cheque",
+}
+
+function VehicleSalesPanel({
+  data,
+  isLoading,
+}: {
+  data: VehicleSalesMetrics | undefined
+  isLoading: boolean
+}) {
+  const fmt = (n: number | null | undefined) =>
+    n != null
+      ? new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(n)
+      : "—"
+
+  const exportSales = useExportSales()
+
+  return (
+    <div className="rounded-lg border border-border bg-card shadow-sm">
+      {/* Header */}
+      <div className="flex items-center gap-2 border-b border-border px-5 py-4">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-green-100 text-green-700">
+          <Car className="h-4 w-4" />
+        </div>
+        <h3 className="text-sm font-semibold">Ventas de vehículos</h3>
+        {data && (
+          <span className="ml-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+            {data.vehiclesSold} {data.vehiclesSold === 1 ? "venta" : "ventas"}
+          </span>
+        )}
+        <button
+          onClick={() => exportSales.mutate()}
+          disabled={exportSales.isPending}
+          className="ml-auto inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs hover:bg-accent disabled:opacity-60"
+        >
+          <Download className="h-3 w-3" />
+          Excel
+        </button>
+        <Link to="/vehicles?status=SOLD" className="text-xs text-primary hover:underline">
+          Ver todos →
+        </Link>
+      </div>
+
+      {isLoading ? (
+        <div className="p-5">
+          <div className="h-32 animate-pulse rounded-lg bg-muted" />
+        </div>
+      ) : !data || data.vehiclesSold === 0 ? (
+        <p className="px-5 py-8 text-center text-sm text-muted-foreground">
+          Sin ventas en el período seleccionado.
+        </p>
+      ) : (
+        <div className="p-5 space-y-5">
+          {/* KPI row */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <KpiCard
+              label="Facturación"
+              value={fmt(data.totalRevenue)}
+              sub="Suma de precios de venta"
+              color="text-foreground"
+            />
+            <KpiCard
+              label="Ganancia bruta"
+              value={data.totalProfit != null ? fmt(data.totalProfit) : "Sin costo cargado"}
+              sub={data.avgMarginPct != null ? `Margen ${data.avgMarginPct.toFixed(1)}%` : "Cargá el precio de costo"}
+              color={data.totalProfit != null && data.totalProfit >= 0 ? "text-green-600" : "text-red-600"}
+            />
+            <KpiCard
+              label="Precio promedio"
+              value={fmt(data.avgSalePrice)}
+              sub="Por vehículo vendido"
+              color="text-foreground"
+            />
+            <KpiCard
+              label="Costo total"
+              value={data.totalCost != null ? fmt(data.totalCost) : "—"}
+              sub={data.totalCost == null ? "Cargá precios de costo" : "Suma de costos"}
+              color="text-muted-foreground"
+            />
+          </div>
+
+          {/* Bottom: monthly chart + payment + top sales */}
+          <div className="grid gap-4 lg:grid-cols-3">
+            {/* Monthly */}
+            <div className="lg:col-span-2">
+              <p className="mb-2 text-xs font-medium text-muted-foreground">Facturación mensual</p>
+              {data.byMonth.length === 0 ? (
+                <p className="text-xs text-muted-foreground">Sin datos mensuales</p>
+              ) : (
+                <div className="flex items-end gap-1.5 h-24">
+                  {data.byMonth.map(m => {
+                    const maxRev = Math.max(...data.byMonth.map(x => x.revenue))
+                    const pct = maxRev > 0 ? (m.revenue / maxRev) * 100 : 0
+                    return (
+                      <div key={m.month} className="flex flex-1 flex-col items-center gap-1">
+                        <span className="text-[9px] text-muted-foreground">{fmt(m.revenue)}</span>
+                        <div
+                          className="w-full rounded-sm bg-green-500/70"
+                          style={{ height: `${Math.max(pct, 4)}%` }}
+                          title={`${m.month}: ${fmt(m.revenue)}${m.profit != null ? ` · ganancia ${fmt(m.profit)}` : ""}`}
+                        />
+                        <span className="text-[9px] text-muted-foreground">{m.month.slice(5)}</span>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Payment method */}
+            <div>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">Forma de pago</p>
+              <div className="flex flex-col gap-1.5">
+                {Object.entries(data.byPaymentMethod).map(([pm, count]) => {
+                  const total = Object.values(data.byPaymentMethod).reduce((a, b) => a + b, 0)
+                  const pct = total > 0 ? Math.round((count / total) * 100) : 0
+                  return (
+                    <div key={pm} className="flex items-center gap-2 text-xs">
+                      <div className="w-16 shrink-0 text-muted-foreground">{PAYMENT_LABELS[pm] ?? pm}</div>
+                      <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
+                        <div className="h-full rounded-full bg-green-500" style={{ width: `${pct}%` }} />
+                      </div>
+                      <span className="w-10 text-right text-muted-foreground">{count} ({pct}%)</span>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Top sales table */}
+          {data.topSales.length > 0 && (
+            <div>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">
+                Top ventas del período {data.topSales[0]?.profit != null ? "(por ganancia)" : "(por precio)"}
+              </p>
+              <div className="overflow-x-auto rounded-md border border-border">
+                <table className="w-full text-xs">
+                  <thead className="bg-muted/40">
+                    <tr>
+                      <th className="px-3 py-2 text-left font-medium text-muted-foreground">Vehículo</th>
+                      <th className="px-3 py-2 text-left font-medium text-muted-foreground">Comprador</th>
+                      <th className="px-3 py-2 text-right font-medium text-muted-foreground">Precio</th>
+                      <th className="px-3 py-2 text-right font-medium text-muted-foreground">Ganancia</th>
+                      <th className="px-3 py-2 text-left font-medium text-muted-foreground">Vendedor</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {data.topSales.map(s => (
+                      <tr key={s.saleNumber} className="hover:bg-muted/20">
+                        <td className="px-3 py-2">
+                          <Link to={`/vehicles/${s.vehicleId}`} className="text-primary hover:underline">
+                            {s.vehicleName}
+                          </Link>
+                          <span className="ml-1 text-muted-foreground">#{s.saleNumber}</span>
+                        </td>
+                        <td className="px-3 py-2 text-muted-foreground">{s.buyerName}</td>
+                        <td className="px-3 py-2 text-right font-medium">{fmt(s.salePrice)}</td>
+                        <td className={`px-3 py-2 text-right font-medium ${s.profit != null && s.profit >= 0 ? "text-green-600" : s.profit != null ? "text-red-600" : "text-muted-foreground"}`}>
+                          {s.profit != null ? fmt(s.profit) : "—"}
+                        </td>
+                        <td className="px-3 py-2 text-muted-foreground">{s.soldByName}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function KpiCard({ label, value, sub, color }: { label: string; value: string; sub: string; color: string }) {
+  return (
+    <div className="rounded-lg border border-border bg-background p-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className={`mt-0.5 text-base font-semibold ${color}`}>{value}</p>
+      <p className="mt-0.5 text-[10px] text-muted-foreground">{sub}</p>
     </div>
   )
 }

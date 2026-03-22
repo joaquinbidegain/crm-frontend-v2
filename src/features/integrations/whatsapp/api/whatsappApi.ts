@@ -3,7 +3,7 @@ import type {
   Channel, ConversationDTO, ConversationStatus, MessageDTO, MessagesPage,
   SocialConnectionDTO, CreateConnectionRequest, SendMessageRequest,
   MessageTemplateDTO, CreateTemplateRequest, SendTemplateRequest,
-  CannedResponseDTO, CreateCannedResponseRequest,
+  CannedResponseDTO, CreateCannedResponseRequest, BusinessHoursConfig,
 } from '../types'
 
 const social = axios.create({ baseURL: '/wa/api/v1' })
@@ -94,5 +94,13 @@ export const socialApi = {
 
   deleteConnection(id: number): Promise<void> {
     return social.delete(`/connections/${id}`).then(() => undefined)
+  },
+
+  getBusinessHours(): Promise<BusinessHoursConfig> {
+    return social.get('/business-hours').then(r => r.data)
+  },
+
+  saveBusinessHours(config: BusinessHoursConfig): Promise<BusinessHoursConfig> {
+    return social.put('/business-hours', config).then(r => r.data)
   },
 }

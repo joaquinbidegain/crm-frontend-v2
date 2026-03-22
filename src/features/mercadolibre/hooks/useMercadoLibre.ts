@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { mlApi, type PublishVehiclePayload } from "../api/mlApi"
+import { mlApi, type PublishVehiclePayload, type SyncResult } from "../api/mlApi"
 
 const mlKeys = {
   all: ["ml"] as const,
@@ -80,5 +80,16 @@ export function useAnswerQuestion() {
     mutationFn: ({ id, connectionId, text }: { id: number; connectionId: number; text: string }) =>
       mlApi.answerQuestion(id, connectionId, text),
     onSuccess: () => qc.invalidateQueries({ queryKey: mlKeys.questions() }),
+  })
+}
+
+export function useSyncCatalog(onSuccess?: (result: SyncResult) => void) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (connectionId: number) => mlApi.syncCatalog(connectionId),
+    onSuccess: (result) => {
+      qc.invalidateQueries({ queryKey: mlKeys.all })
+      onSuccess?.(result)
+    },
   })
 }

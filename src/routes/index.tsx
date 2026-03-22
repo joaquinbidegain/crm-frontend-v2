@@ -23,6 +23,7 @@ import { Vehicles } from "@/pages/Vehicles"
 import { VehicleDetail } from "@/pages/VehicleDetail"
 import { MercadoLibre } from "@/pages/MercadoLibre"
 import { Integrations } from "@/pages/Integrations"
+import { Financing } from "@/pages/Financing"
 import { NotFound } from "@/pages/NotFound"
 import { AppLayout } from "@/components/layout/AppLayout"
 import ProtectedRoute from "@/features/auth/components/ProtectedRoute"
@@ -139,6 +140,10 @@ export const router = createBrowserRouter([
       {
         path: "integrations",
         element: <Integrations />,
+      },
+      {
+        path: "financing",
+        element: <Financing />,
       },
     ],
   },

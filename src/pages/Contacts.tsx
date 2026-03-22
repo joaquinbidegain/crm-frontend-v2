@@ -5,19 +5,20 @@ import { useContacts, useCreateContact } from "@/features/contacts/hooks/useCont
 import { LoadingSpinner } from "@/components/common/LoadingSpinner"
 import { ErrorMessage } from "@/components/common/ErrorMessage"
 import { Modal } from "@/components/ui/Modal"
-import { CsvImportModal } from "@/components/ui/CsvImportModal"
 import { ContactForm } from "@/features/contacts/components/ContactForm"
+import { ExcelImportModal } from "@/features/excel/components/ExcelImportModal"
+import { useExportContacts, useImportContacts } from "@/features/excel/hooks/useExcel"
 import { useDebounce } from "@/hooks/useDebounce"
-import { contactsApi } from "@/features/contacts/api/contactsApi"
-import { exportToCsv } from "@/lib/exportCsv"
 import type { ContactRequest } from "@/types/contact"
 
 export function Contacts() {
   const [search, setSearch] = useState("")
   const [showCreate, setShowCreate] = useState(false)
   const [showImport, setShowImport] = useState(false)
-  const [exporting, setExporting] = useState(false)
   const debouncedSearch = useDebounce(search, 400)
+
+  const exportContacts = useExportContacts()
+  const importContacts = useImportContacts()
 
   const { data, isLoading, error, refetch } = useContacts({
     search: debouncedSearch || undefined,
@@ -32,23 +33,6 @@ export function Contacts() {
     createContact.mutate(formData, {
       onSuccess: () => setShowCreate(false),
     })
-  }
-
-  const handleExport = async () => {
-    setExporting(true)
-    try {
-      const result = await contactsApi.getAll({ size: 1000, page: 0 })
-      const rows = (result.content ?? []).map((c) => ({
-        Nombre: `${c.firstName} ${c.lastName}`,
-        Email: c.email,
-        Teléfono: c.phone ?? "",
-        Cargo: c.position ?? "",
-        Empresa: c.companyName ?? "",
-      }))
-      exportToCsv("contactos.csv", rows)
-    } finally {
-      setExporting(false)
-    }
   }
 
   if (isLoading) {
@@ -70,20 +54,20 @@ export function Contacts() {
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={() => exportContacts.mutate()}
+            disabled={exportContacts.isPending}
+            className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent disabled:opacity-50"
+          >
+            <Download className="h-4 w-4" />
+            {exportContacts.isPending ? "Exportando…" : "Exportar Excel"}
+          </button>
+          <button
+            type="button"
             onClick={() => setShowImport(true)}
             className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent"
           >
             <Upload className="h-4 w-4" />
-            Importar CSV
-          </button>
-          <button
-            type="button"
-            onClick={handleExport}
-            disabled={exporting}
-            className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" />
-            {exporting ? "Exportando…" : "Exportar CSV"}
+            Importar Excel
           </button>
           <button
             onClick={() => setShowCreate(true)}
@@ -133,12 +117,11 @@ export function Contacts() {
         <ContactForm onSubmit={handleCreate} isLoading={createContact.isPending} />
       </Modal>
 
-      <CsvImportModal
+      <ExcelImportModal
         open={showImport}
         onClose={() => setShowImport(false)}
-        onImport={(file) => contactsApi.importCsv(file)}
-        entityName="Contactos"
-        templateHeaders="firstName,lastName,email,phone,position,companyName"
+        entity="contacts"
+        importMutation={importContacts}
       />
     </div>
   )

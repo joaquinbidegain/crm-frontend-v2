@@ -1,6 +1,7 @@
 import { useState } from "react"
 import * as Tabs from "@radix-ui/react-tabs"
-import { ExternalLink, Pause, Play, X, MessageSquare, CheckCircle, Wifi, WifiOff } from "lucide-react"
+import * as Dialog from "@radix-ui/react-dialog"
+import { ExternalLink, Pause, Play, X, MessageSquare, CheckCircle, Wifi, WifiOff, RefreshCw, Download, AlertCircle, CheckCircle2 } from "lucide-react"
 import {
   useMlConnections,
   useMlListings,
@@ -9,8 +10,9 @@ import {
   useActivateListing,
   useCloseListing,
   useAnswerQuestion,
+  useSyncCatalog,
 } from "@/features/mercadolibre/hooks/useMercadoLibre"
-import { mlApi, type MlListing, type MlQuestion } from "@/features/mercadolibre/api/mlApi"
+import { mlApi, type MlListing, type MlQuestion, type SyncResult } from "@/features/mercadolibre/api/mlApi"
 import type { MlConnection } from "@/features/mercadolibre/api/mlApi"
 
 const STATUS_LABEL: Record<MlListing["status"], { label: string; color: string }> = {
@@ -33,9 +35,11 @@ export function MercadoLibre() {
   const close = useCloseListing()
   const answer = useAnswerQuestion()
 
+  const [syncResult, setSyncResult] = useState<SyncResult | null>(null)
+  const sync = useSyncCatalog((result) => setSyncResult(result))
+
   const handleConnect = async () => {
     try {
-      // Using crmUserId = 1 for now; in production get from useAuth()
       const url = await mlApi.getAuthUrl(1)
       window.open(url, "_blank", "width=600,height=700")
     } catch {
@@ -53,12 +57,23 @@ export function MercadoLibre() {
           <p className="text-sm text-muted-foreground">Gestión de publicaciones, preguntas y órdenes</p>
         </div>
 
-        {/* Connection status */}
+        {/* Connection status + sync button */}
         {activeConn ? (
-          <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm">
-            <Wifi className="h-4 w-4 text-green-600" />
-            <span className="font-medium text-green-800">{activeConn.mlNickname ?? activeConn.mlUserId}</span>
-            <span className="text-green-600">conectado</span>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => sync.mutate(activeConn.id)}
+              disabled={sync.isPending}
+              className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
+              title="Importar publicaciones activas de ML al catálogo del CRM"
+            >
+              <RefreshCw className={`h-4 w-4 ${sync.isPending ? "animate-spin" : ""}`} />
+              {sync.isPending ? "Sincronizando..." : "Sincronizar catálogo"}
+            </button>
+            <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm">
+              <Wifi className="h-4 w-4 text-green-600" />
+              <span className="font-medium text-green-800">{activeConn.mlNickname ?? activeConn.mlUserId}</span>
+              <span className="text-green-600">conectado</span>
+            </div>
           </div>
         ) : (
           <button
@@ -168,7 +183,95 @@ export function MercadoLibre() {
           </div>
         </Tabs.Content>
       </Tabs.Root>
+
+      {/* Sync result modal */}
+      <SyncResultModal result={syncResult} onClose={() => setSyncResult(null)} />
     </div>
+  )
+}
+
+// ── Sync Result Modal ───────────────────────────────────────────────────────
+
+function SyncResultModal({ result, onClose }: { result: SyncResult | null; onClose: () => void }) {
+  if (!result) return null
+  const hasErrors = result.errors.length > 0
+
+  return (
+    <Dialog.Root open={!!result} onOpenChange={(open) => { if (!open) onClose() }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl bg-background p-6 shadow-xl">
+          <Dialog.Title className="flex items-center gap-2 text-lg font-semibold mb-4">
+            <Download className="h-5 w-5 text-primary" />
+            Resultado de sincronización
+          </Dialog.Title>
+
+          {/* Summary stats */}
+          <div className="grid grid-cols-3 gap-3 mb-5">
+            <div className="rounded-lg bg-muted p-3 text-center">
+              <p className="text-2xl font-bold">{result.total}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Encontrados en ML</p>
+            </div>
+            <div className="rounded-lg bg-green-50 border border-green-100 p-3 text-center">
+              <p className="text-2xl font-bold text-green-700">{result.imported}</p>
+              <p className="text-xs text-green-600 mt-0.5">Importados al CRM</p>
+            </div>
+            <div className="rounded-lg bg-blue-50 border border-blue-100 p-3 text-center">
+              <p className="text-2xl font-bold text-blue-700">{result.skipped}</p>
+              <p className="text-xs text-blue-600 mt-0.5">Ya existían</p>
+            </div>
+          </div>
+
+          {result.imported > 0 && (
+            <div className="flex items-center gap-2 rounded-lg bg-green-50 border border-green-200 px-3 py-2 text-sm text-green-800 mb-4">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>
+                Se importaron <strong>{result.imported}</strong> vehículo{result.imported !== 1 ? "s" : ""} al inventario del CRM.
+                Podés verlos en la sección <strong>Inventario → Vehículos</strong>.
+              </span>
+            </div>
+          )}
+
+          {hasErrors && (
+            <div className="space-y-2 mb-4">
+              <p className="text-sm font-medium flex items-center gap-1.5 text-red-600">
+                <AlertCircle className="h-4 w-4" />
+                {result.errors.length} error{result.errors.length !== 1 ? "es" : ""} al importar
+              </p>
+              <div className="max-h-40 overflow-y-auto rounded-md border border-red-100 divide-y divide-red-100">
+                {result.errors.map((err) => (
+                  <div key={err.mlItemId} className="px-3 py-2">
+                    <p className="text-xs font-medium text-foreground">{err.title || err.mlItemId}</p>
+                    <p className="text-xs text-muted-foreground">{err.reason}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {result.imported === 0 && result.skipped === result.total && result.total > 0 && (
+            <p className="text-sm text-muted-foreground mb-4">
+              Todos los avisos de ML ya estaban en el CRM. No hay novedades para importar.
+            </p>
+          )}
+
+          {result.total === 0 && (
+            <p className="text-sm text-muted-foreground mb-4">
+              No se encontraron avisos activos de vehículos (categoría MLA1744) en tu cuenta de MercadoLibre.
+            </p>
+          )}
+
+          <div className="flex justify-end">
+            <button
+              onClick={onClose}
+              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              Cerrar
+            </button>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   )
 }
 

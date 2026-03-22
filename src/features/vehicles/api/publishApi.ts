@@ -44,6 +44,10 @@ export const publishApi = {
     return data
   },
 
+  deletePost: async (postId: string, channel: string): Promise<void> => {
+    await social.delete(`/publish/${postId}?channel=${channel}`)
+  },
+
   getInsights: async (mediaId: string, channel: string): Promise<InsightsResponse> => {
     const { data } = await social.get<InsightsResponse>(`/publish/insights/${mediaId}?channel=${channel}`)
     return data

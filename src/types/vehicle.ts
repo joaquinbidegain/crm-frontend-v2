@@ -1,5 +1,6 @@
 export type VehicleStatus = "AVAILABLE" | "RESERVED" | "SOLD" | "IN_TRANSIT"
 export type VehicleCondition = "NEW" | "USED"
+export type PaymentMethod = "CASH" | "FINANCING" | "TRANSFER" | "CHECK"
 export type FuelType = "GASOLINE" | "DIESEL" | "ELECTRIC" | "HYBRID"
 export type TransmissionType = "MANUAL" | "AUTOMATIC" | "CVT"
 
@@ -107,6 +108,10 @@ export interface VehiclePublicationResponse {
   postUrl?: string
   publishedByName?: string
   publishedAt: string
+  publishedTitle?: string
+  publishedPrice?: number
+  publishedDescription?: string
+  publishedImageUrl?: string
 }
 
 export type Vehicle = VehicleResponse

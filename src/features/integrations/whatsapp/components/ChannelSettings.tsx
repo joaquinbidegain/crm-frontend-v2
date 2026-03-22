@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { Trash2, Plus, Loader2, Edit2 } from 'lucide-react'
+import { Trash2, Plus, Loader2, Edit2, Clock } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import {
   useConnections, useCreateConnection, useDeleteConnection,
   useTemplates, useCreateTemplate, useUpdateTemplate, useDeleteTemplate,
   useCannedResponses, useCreateCannedResponse, useUpdateCannedResponse, useDeleteCannedResponse,
+  useBusinessHours, useSaveBusinessHours,
 } from '../hooks/useWhatsApp'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import type {
   Channel, CreateConnectionRequest, SocialConnectionDTO,
   MessageTemplateDTO, CreateTemplateRequest, CannedResponseDTO, CreateCannedResponseRequest,
+  BusinessHoursConfig, DaySchedule,
 } from '../types'
 
 const CHANNEL_OPTIONS: { value: Channel; label: string }[] = [
@@ -58,13 +60,20 @@ const emptyForm: CreateConnectionRequest = {
 
 const CATEGORY_OPTIONS = ['UTILITY', 'MARKETING', 'AUTHENTICATION']
 
-type SettingsTab = 'connections' | 'templates' | 'canned'
+type SettingsTab = 'connections' | 'templates' | 'canned' | 'hours'
 
 const ALL_TABS: { value: SettingsTab; label: string }[] = [
   { value: 'connections', label: 'Canales' },
   { value: 'templates', label: 'Plantillas' },
   { value: 'canned', label: 'Resp. rápidas' },
+  { value: 'hours', label: 'Horario' },
 ]
+
+const DAY_LABELS: Record<string, string> = {
+  MON: 'Lunes', TUE: 'Martes', WED: 'Miércoles',
+  THU: 'Jueves', FRI: 'Viernes', SAT: 'Sábado', SUN: 'Domingo',
+}
+const DAY_KEYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
 
 export function ChannelSettings({ open, onClose, inline = false, tabs }: Props) {
   const visibleTabs = tabs ? ALL_TABS.filter(t => tabs.includes(t.value)) : ALL_TABS
@@ -90,6 +99,35 @@ export function ChannelSettings({ open, onClose, inline = false, tabs }: Props) 
   const [cannedForm, setCannedForm] = useState<CreateCannedResponseRequest>({ shortcut: '', title: '', content: '' })
   const [showCannedForm, setShowCannedForm] = useState(false)
   const [editingCanned, setEditingCanned] = useState<CannedResponseDTO | null>(null)
+
+  // Business hours
+  const { data: bhData } = useBusinessHours()
+  const { mutate: saveBH, isPending: isSavingBH } = useSaveBusinessHours()
+  const [bhForm, setBhForm] = useState<BusinessHoursConfig | null>(null)
+  const [bhSaved, setBhSaved] = useState(false)
+  const bh = bhForm ?? bhData ?? null
+
+  function setBhField<K extends keyof BusinessHoursConfig>(key: K, value: BusinessHoursConfig[K]) {
+    setBhSaved(false)
+    setBhForm(prev => ({ ...(prev ?? bhData!), [key]: value }))
+  }
+  function setBhDay(day: string, patch: Partial<DaySchedule>) {
+    setBhSaved(false)
+    setBhForm(prev => {
+      const base = prev ?? bhData!
+      return { ...base, schedule: { ...base.schedule, [day]: { ...base.schedule[day], ...patch } } }
+    })
+  }
+  function handleSaveBH() {
+    if (!bh) return
+    saveBH(bh, {
+      onSuccess: () => {
+        setBhForm(null)  // vuelve a mostrar dato del servidor (fresco)
+        setBhSaved(true)
+        setTimeout(() => setBhSaved(false), 3000)
+      },
+    })
+  }
 
   const [form, setForm] = useState<CreateConnectionRequest>(emptyForm)
   const [showForm, setShowForm] = useState(false)
@@ -373,6 +411,129 @@ export function ChannelSettings({ open, onClose, inline = false, tabs }: Props) 
                   </div>
                 </form>
               )}
+            </div>
+          )}
+
+          {/* === TAB: HORARIO DE ATENCIÓN === */}
+          {activeTab === 'hours' && bh && (
+            <div className="space-y-4">
+              {/* Toggle habilitado */}
+              <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-muted-foreground" />
+                  <div>
+                    <p className="text-sm font-medium">Respuesta automática fuera de horario</p>
+                    <p className="text-xs text-muted-foreground">Responde automáticamente cuando el mensaje llega fuera del horario configurado</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBhField('enabled', !bh.enabled)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${bh.enabled ? 'bg-primary' : 'bg-muted'}`}
+                >
+                  <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${bh.enabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                </button>
+              </div>
+
+              {/* Aclaración de la lógica */}
+              <div className="rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-300">
+                <strong>¿Cómo funciona?</strong> Configurá los días y horarios en que <em>estás disponible</em>. Si llega un mensaje <em>fuera</em> de esos horarios (de noche, fines de semana, etc.), se enviará el mensaje automático al cliente.
+              </div>
+
+              {bh.enabled && (
+                <>
+                  {/* Mensaje de respuesta */}
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-muted-foreground">Mensaje automático</label>
+                    <textarea
+                      value={bh.autoReplyMessage ?? ''}
+                      onChange={e => setBhField('autoReplyMessage', e.target.value)}
+                      rows={3}
+                      placeholder="Hola, en este momento estamos fuera del horario de atención..."
+                      className="w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                    />
+                    <p className="mt-1 text-xs text-muted-foreground">Solo se envía una vez cada 4 horas por conversación para no repetirse.</p>
+                  </div>
+
+                  {/* Zona horaria */}
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-muted-foreground">Zona horaria</label>
+                    <select
+                      value={bh.timezone}
+                      onChange={e => setBhField('timezone', e.target.value)}
+                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                    >
+                      <option value="America/Argentina/Buenos_Aires">Argentina (UTC-3)</option>
+                      <option value="America/Santiago">Chile (UTC-4)</option>
+                      <option value="America/Bogota">Colombia (UTC-5)</option>
+                      <option value="America/Mexico_City">México (UTC-6)</option>
+                      <option value="America/Lima">Perú (UTC-5)</option>
+                      <option value="America/Montevideo">Uruguay (UTC-3)</option>
+                      <option value="America/Caracas">Venezuela (UTC-4)</option>
+                    </select>
+                  </div>
+
+                  {/* Horario por día */}
+                  <div>
+                    <p className="mb-2 text-xs font-medium text-muted-foreground">Horario de atención por día</p>
+                    <div className="space-y-2">
+                      {DAY_KEYS.map(day => {
+                        const ds = bh.schedule?.[day] ?? { open: false, start: '09:00', end: '18:00' }
+                        return (
+                          <div key={day} className="flex items-center gap-3">
+                            <div className="flex w-24 items-center gap-2">
+                              <input
+                                type="checkbox"
+                                id={`day-${day}`}
+                                checked={ds.open}
+                                onChange={e => setBhDay(day, { open: e.target.checked })}
+                                className="h-4 w-4 rounded border-input accent-primary"
+                              />
+                              <label htmlFor={`day-${day}`} className="text-sm">{DAY_LABELS[day]}</label>
+                            </div>
+                            {ds.open ? (
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="time"
+                                  value={ds.start ?? '09:00'}
+                                  onChange={e => setBhDay(day, { start: e.target.value })}
+                                  className="rounded-md border border-input bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                                />
+                                <span className="text-xs text-muted-foreground">a</span>
+                                <input
+                                  type="time"
+                                  value={ds.end ?? '18:00'}
+                                  onChange={e => setBhDay(day, { end: e.target.value })}
+                                  className="rounded-md border border-input bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                                />
+                              </div>
+                            ) : (
+                              <span className="text-xs text-muted-foreground italic">Cerrado</span>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  disabled={isSavingBH}
+                  onClick={handleSaveBH}
+                  className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                >
+                  {isSavingBH && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  Guardar configuración
+                </button>
+                {bhSaved && (
+                  <span className="text-sm font-medium text-green-600 dark:text-green-400">
+                    ✓ Guardado correctamente
+                  </span>
+                )}
+              </div>
             </div>
           )}
 

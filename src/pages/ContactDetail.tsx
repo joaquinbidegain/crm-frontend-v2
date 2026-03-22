@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useParams, Link, useNavigate } from "react-router-dom"
 import * as Tabs from "@radix-ui/react-tabs"
-import { ArrowLeft, Edit, Trash2, Plus } from "lucide-react"
+import { ArrowLeft, Edit, Trash2, Plus, Mail, MessageSquare } from "lucide-react"
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
 import {
@@ -24,6 +24,9 @@ import { ContactForm } from "@/features/contacts/components/ContactForm"
 import { NoteSection } from "@/features/notes/components/NoteSection"
 import { ActivityForm } from "@/features/activities/components/ActivityForm"
 import { TaskForm } from "@/features/tasks/components/TaskForm"
+import { ComposeEmailModal } from "@/features/communications/components/ComposeEmailModal"
+import { ComposeSmsModal } from "@/features/communications/components/ComposeSmsModal"
+import { MessageHistory } from "@/features/communications/components/MessageHistory"
 import type { ContactRequest } from "@/types/contact"
 import type { ActivityRequest } from "@/types/activity"
 import type { TaskRequest } from "@/types/task"
@@ -78,6 +81,8 @@ export function ContactDetail() {
   const [showDelete, setShowDelete] = useState(false)
   const [showAddActivity, setShowAddActivity] = useState(false)
   const [showAddTask, setShowAddTask] = useState(false)
+  const [showEmail, setShowEmail] = useState(false)
+  const [showSms, setShowSms] = useState(false)
 
   const { data, isLoading, error, refetch } = useContact(contactId)
   const { data: timeline = [] } = useContactTimeline(contactId)
@@ -155,6 +160,20 @@ export function ContactDetail() {
         <h1 className="text-2xl font-semibold">{data.fullName}</h1>
         <div className="flex gap-2">
           <button
+            onClick={() => setShowEmail(true)}
+            className="inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-accent"
+          >
+            <Mail className="h-3.5 w-3.5" />
+            Email
+          </button>
+          <button
+            onClick={() => setShowSms(true)}
+            className="inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-accent"
+          >
+            <MessageSquare className="h-3.5 w-3.5" />
+            SMS
+          </button>
+          <button
             onClick={() => setShowEdit(true)}
             className="inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-accent"
           >
@@ -178,6 +197,7 @@ export function ContactDetail() {
             { value: "activities", label: "Actividades" },
             { value: "tasks", label: "Tareas" },
             { value: "notes", label: "Notas" },
+            { value: "messages", label: "Mensajes" },
             { value: "timeline", label: "Timeline" },
           ].map((tab) => (
             <Tabs.Trigger
@@ -310,6 +330,10 @@ export function ContactDetail() {
           <NoteSection contactId={contactId} />
         </Tabs.Content>
 
+        <Tabs.Content value="messages">
+          <MessageHistory entityType="CONTACT" entityId={contactId} />
+        </Tabs.Content>
+
         <Tabs.Content value="timeline">
           {timeline.length === 0 ? (
             <p className="text-sm text-muted-foreground">Sin actividad registrada.</p>
@@ -403,6 +427,23 @@ export function ContactDetail() {
         confirmLabel="Eliminar"
         variant="destructive"
         onConfirm={handleDelete}
+      />
+
+      <ComposeEmailModal
+        open={showEmail}
+        onClose={() => setShowEmail(false)}
+        entityType="CONTACT"
+        entityId={contactId}
+        defaultTo={data.email}
+        defaultSubject={`Contacto: ${data.fullName}`}
+      />
+
+      <ComposeSmsModal
+        open={showSms}
+        onClose={() => setShowSms(false)}
+        entityType="CONTACT"
+        entityId={contactId}
+        defaultTo={data.phone ?? ""}
       />
     </div>
   )

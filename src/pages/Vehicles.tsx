@@ -1,12 +1,14 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { Plus } from "lucide-react"
+import { Plus, Download, Upload } from "lucide-react"
 import { useVehicles } from "@/features/vehicles/hooks/useVehicles"
 import { useCreateVehicle } from "@/features/vehicles/hooks/useVehicles"
 import { Modal } from "@/components/ui/Modal"
 import { Badge } from "@/components/ui/Badge"
 import { LoadingSpinner } from "@/components/common/LoadingSpinner"
 import { VehicleForm } from "@/features/vehicles/components/VehicleForm"
+import { ExcelImportModal } from "@/features/excel/components/ExcelImportModal"
+import { useExportVehicles, useImportVehicles } from "@/features/excel/hooks/useExcel"
 import type { VehicleStatus, VehicleCondition, VehicleRequest } from "@/types/vehicle"
 
 const CHANNEL_CONFIG: Record<string, { label: string; dot: string }> = {
@@ -75,11 +77,16 @@ export function Vehicles() {
   const [conditionFilter, setConditionFilter] = useState<VehicleCondition | undefined>()
   const [search, setSearch] = useState("")
   const [showCreate, setShowCreate] = useState(false)
+  const [showImport, setShowImport] = useState(false)
+
+  const exportVehicles = useExportVehicles()
+  const importVehicles = useImportVehicles()
 
   const { data, isLoading } = useVehicles({
     status: statusFilter,
     condition: conditionFilter,
     search: search || undefined,
+    active: true,
     size: 30,
   })
   const vehicles = data?.content ?? []
@@ -94,13 +101,30 @@ export function Vehicles() {
     <div>
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Vehículos</h1>
-        <button
-          onClick={() => setShowCreate(true)}
-          className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Agregar vehículo
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => exportVehicles.mutate()}
+            disabled={exportVehicles.isPending}
+            className="inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-accent disabled:opacity-60"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Exportar
+          </button>
+          <button
+            onClick={() => setShowImport(true)}
+            className="inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-accent"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            Importar
+          </button>
+          <button
+            onClick={() => setShowCreate(true)}
+            className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Agregar vehículo
+          </button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -168,10 +192,10 @@ export function Vehicles() {
             </thead>
             <tbody className="divide-y divide-border">
               {vehicles.map(v => (
-                <tr key={v.id} className="hover:bg-muted/30">
+                <tr key={v.id} className={`hover:bg-muted/30 ${v.vehicleStatus === "SOLD" ? "opacity-60 bg-muted/10" : ""}`}>
                   <td className="px-4 py-3">
                     <Link to={`/vehicles/${v.id}`} className="flex items-center gap-3">
-                      <div className="h-12 w-16 shrink-0 overflow-hidden rounded-md bg-muted">
+                      <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-md bg-muted">
                         {v.primaryImageUrl
                           ? <img src={v.primaryImageUrl} alt="" className="h-full w-full object-cover" />
                           : <div className="flex h-full w-full items-center justify-center text-muted-foreground/40">
@@ -180,6 +204,13 @@ export function Vehicles() {
                               </svg>
                             </div>
                         }
+                        {v.vehicleStatus === "SOLD" && (
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                            <span className="rotate-[-25deg] border-2 border-green-400 px-1 text-[9px] font-bold uppercase tracking-wider text-green-400">
+                              Vendido
+                            </span>
+                          </div>
+                        )}
                       </div>
                       <div>
                         <p className="font-medium text-primary hover:underline">
@@ -230,6 +261,13 @@ export function Vehicles() {
           isLoading={createVehicle.isPending}
         />
       </Modal>
+
+      <ExcelImportModal
+        open={showImport}
+        onClose={() => setShowImport(false)}
+        entity="vehicles"
+        importMutation={importVehicles}
+      />
     </div>
   )
 }

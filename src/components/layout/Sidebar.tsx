@@ -15,15 +15,18 @@ import {
   Car,
   Plug,
   ShoppingBag,
+  Landmark,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/features/auth/hooks/useAuth"
 import { useModules } from "@/hooks/useModules"
+import { useConversations } from "@/features/integrations/whatsapp/hooks/useWhatsApp"
 
 interface NavItem {
   to: string
   label: string
   icon: React.ElementType
+  badge?: number
 }
 
 interface NavGroup {
@@ -45,6 +48,9 @@ export function Sidebar() {
   const isAdmin = user?.role === "ADMIN"
   const isPrivileged = isAdmin || user?.role === "MANAGER"
 
+  const { data: conversations = [] } = useConversations()
+  const totalUnread = conversations.reduce((sum, c) => sum + (c.unreadCount ?? 0), 0)
+
   const groups: NavGroup[] = [
     {
       label: "CRM",
@@ -59,8 +65,9 @@ export function Sidebar() {
     {
       label: "Gestión",
       items: [
-        { to: "/activities", label: "Actividades", icon: Calendar },
-        { to: "/tasks", label: "Tareas", icon: CheckSquare },
+        { to: "/activities",   label: "Actividades",   icon: Calendar },
+        { to: "/tasks",        label: "Tareas",         icon: CheckSquare },
+        { to: "/financing",    label: "Financiamiento", icon: Landmark },
       ],
     },
     ...(modules?.inventory ? [{
@@ -85,7 +92,7 @@ export function Sidebar() {
     ...(isPrivileged ? [{
       label: "Canales",
       items: [
-        { to: "/comunicaciones", label: "Comunicaciones", icon: MessageCircle },
+        { to: "/comunicaciones", label: "Comunicaciones", icon: MessageCircle, badge: totalUnread },
         { to: "/mercadolibre", label: "MercadoLibre", icon: ShoppingBag },
       ],
     }] : []),
@@ -107,7 +114,7 @@ export function Sidebar() {
               {group.label}
             </p>
             <div className="flex flex-col gap-0.5">
-              {group.items.map(({ to, label, icon: Icon }) => (
+              {group.items.map(({ to, label, icon: Icon, badge }) => (
                 <NavLink
                   key={to}
                   to={to}
@@ -115,7 +122,12 @@ export function Sidebar() {
                   className={navLinkCls}
                 >
                   <Icon className="h-5 w-5 shrink-0" />
-                  {label}
+                  <span className="flex-1">{label}</span>
+                  {badge != null && badge > 0 && (
+                    <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[10px] font-bold text-destructive-foreground">
+                      {badge > 99 ? "99+" : badge}
+                    </span>
+                  )}
                 </NavLink>
               ))}
             </div>

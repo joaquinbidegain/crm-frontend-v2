@@ -123,6 +123,10 @@ export const vehicleApi = {
     return data
   },
 
+  deletePublication: async (vehicleId: number, publicationId: number): Promise<void> => {
+    await api.delete(`/vehicles/${vehicleId}/publications/${publicationId}`)
+  },
+
   getPublications: async (vehicleId: number): Promise<VehiclePublicationResponse[]> => {
     const { data } = await api.get<VehiclePublicationResponse[]>(`/vehicles/${vehicleId}/publications`)
     return data
@@ -130,7 +134,15 @@ export const vehicleApi = {
 
   savePublication: async (
     vehicleId: number,
-    body: { channel: string; postId?: string; postUrl?: string }
+    body: {
+      channel: string
+      postId?: string
+      postUrl?: string
+      publishedTitle?: string
+      publishedPrice?: number
+      publishedDescription?: string
+      publishedImageUrl?: string
+    }
   ): Promise<VehiclePublicationResponse> => {
     const { data } = await api.post<VehiclePublicationResponse>(`/vehicles/${vehicleId}/publications`, body)
     return data

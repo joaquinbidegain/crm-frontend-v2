@@ -169,7 +169,7 @@ export function WhatsApp() {
       <ChannelSettings
         open={whatsappConfigOpen}
         onClose={() => setWhatsappConfigOpen(false)}
-        tabs={['templates', 'canned']}
+        tabs={['templates', 'canned', 'hours']}
       />
 
       <NewConversationModal

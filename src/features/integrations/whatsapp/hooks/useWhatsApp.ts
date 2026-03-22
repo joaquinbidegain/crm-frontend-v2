@@ -3,7 +3,7 @@ import { socialApi } from '../api/whatsappApi'
 import type {
   Channel, ConversationStatus, SendMessageRequest,
   CreateTemplateRequest, SendTemplateRequest,
-  CreateCannedResponseRequest,
+  CreateCannedResponseRequest, BusinessHoursConfig,
 } from '../types'
 
 export const socialKeys = {
@@ -120,6 +120,14 @@ export function useCreateConnection() {
   })
 }
 
+export function useDeleteConnection() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => socialApi.deleteConnection(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['social', 'connections'] }),
+  })
+}
+
 export function useUpdateConversationStatus() {
   const qc = useQueryClient()
   return useMutation({
@@ -205,10 +213,17 @@ export function useDeleteCannedResponse() {
   })
 }
 
-export function useDeleteConnection() {
+export function useBusinessHours() {
+  return useQuery({
+    queryKey: ['social', 'business-hours'],
+    queryFn: () => socialApi.getBusinessHours(),
+  })
+}
+
+export function useSaveBusinessHours() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: number) => socialApi.deleteConnection(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['social', 'connections'] }),
+    mutationFn: (config: BusinessHoursConfig) => socialApi.saveBusinessHours(config),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['social', 'business-hours'] }),
   })
 }

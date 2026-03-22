@@ -68,3 +68,10 @@ export function useDashboardOverview() {
 export function useDashboardStats() {
   return useDashboardOverview()
 }
+
+export function useVehicleSalesMetrics(params: DateRangeParams = {}) {
+  return useQuery({
+    queryKey: ["dashboard", "vehicle-sales", params],
+    queryFn: () => dashboardApi.getVehicleSalesMetrics(params),
+  })
+}

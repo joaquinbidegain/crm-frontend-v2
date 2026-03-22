@@ -77,4 +77,41 @@ export const dashboardApi = {
     const { data } = await api.get<any>("/dashboard/overview")
     return data
   },
+
+  getVehicleSalesMetrics: async (params: DateRangeParams = {}): Promise<VehicleSalesMetrics> => {
+    const qs = buildParams(params)
+    const { data } = await api.get<VehicleSalesMetrics>(`/dashboard/vehicle-sales${qs ? `?${qs}` : ""}`)
+    return data
+  },
+}
+
+export interface MonthlySalesSummary {
+  month: string
+  count: number
+  revenue: number
+  profit: number | null
+}
+
+export interface TopSaleDTO {
+  vehicleId: number
+  vehicleName: string
+  salePrice: number
+  costPrice: number | null
+  profit: number | null
+  buyerName: string
+  soldByName: string
+  saleNumber: string
+  soldAt: string
+}
+
+export interface VehicleSalesMetrics {
+  vehiclesSold: number
+  totalRevenue: number
+  totalCost: number | null
+  totalProfit: number | null
+  avgMarginPct: number | null
+  avgSalePrice: number
+  byMonth: MonthlySalesSummary[]
+  byPaymentMethod: Record<string, number>
+  topSales: TopSaleDTO[]
 }
